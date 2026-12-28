@@ -11,6 +11,30 @@ A drum synth and 16-step sequencer firmware for the M-VAVE FM-1, built on [fm1-b
   and projects.
 - Bluetooth audio and Bluetooth MIDI on fm1-base's own stack (experimental), and screen mirroring over USB.
 
+## This fork: what is added (FM-FAM acid-lead / USB-stick-MIDI branch)
+
+This is a fork of FM-FAM, and the additions below are this fork's own work, not part of upstream FM-FAM or fm1-base.
+Upstream FM-FAM (and fm1-base it builds on) are by Charles Vestal; this fork keeps their code and adds:
+
+- An acid lead voice: a held, monophonic lead (`dsp_lead_on`/`dsp_lead_off`, fixed patch `LEAD_P`, sub-octave square,
+  long glide, accent filter boost) that plays MIDI notes from the panel's MIDI-in or from a stick file, with slide/legato
+  and accent (`fam/dsp.c`, `fam/dsp.h`).
+- A Standard MIDI File reader that is storage-agnostic (`fam/midi_file.c/h`): format 0/1, running status, tempo changes,
+  note on/off, channel 9 (GM percussion) to the kick.
+- A USB-stick MIDI file player (ENV page 2, `SP_MIDI2`): K4 toggles USB host mode, and the white keys on that page
+  navigate the stick's folders/files and play or stop a file. It uses the USB MSC host (`bsp/chip/usb_stick.c` + FatFs)
+  and the parser above (`fam/app.c`, `fam/fm1.toml` `usb_host`/`msc`).
+- A host simulator virtual USB stick so the same player is testable without hardware (`host/plat_host.c`), and new
+  `expect stick_*` keys (`fam/app.c`).
+- A web-emulator part `stick` (`web/emu/parts/stick.js` + `stick_worklet.js`, `fam/web.c` exports `fam_stick_*`,
+  `fm1.toml` `emu = ["stick"]`) that shows the stick and the file player on the browser page.
+
+None of the kick/drum synth character was changed. The build still needs the JieLi toolchain and AC79 SDK; the web
+emulator also needs Emscripten (see below).
+
+**Play it in the browser (this fork's emulator, with the stick part):** https://marcocasanova00.github.io/fm-fam-melody/
+served from the `gh-pages` branch (rebuilds on push with Emscripten; the `stick` part is enabled via `emu = ["stick"]`).
+
 > [!WARNING]
 > **FM-FAM is beta software. Use it at your own risk.** It is a community project made by one person, not by M-VAVE. It can have bugs
 > and fail: it can behave wrongly, lose what you saved, or leave the FM-1 not starting until you install a firmware again. Installing

@@ -4,6 +4,11 @@
 
 [Watch Video](https://youtu.be/w_OxwuAZFbY?list=RDw_OxwuAZFbY) &middot; [Play it in your browser](https://davidamomusic.github.io/fm-fam/fam/docs/play/) &middot; [Cheat sheet](fam/docs/FM-FAM-cheatsheet.pdf) &middot; [Screen mirror](https://davidamomusic.github.io/fm-fam/fam/docs/FM-FAM-mirror.html) &middot; [Build and details](fam/README.md)
 
+> **This fork (acid-lead / USB-stick-MIDI):** on top of FM-FAM this fork adds a sustained acid lead voice, a USB-stick
+> MIDI file player (K4 toggles USB host mode, the page-2 keys navigate and play/stop), a storage-agnostic SMF parser,
+> a host-simulation virtual stick, and a web-emulator `stick` part. Those additions are this fork's work; upstream
+> FM-FAM and fm1-base remain by Charles Vestal. See the section at the end.
+
 The screen mirror shows the screen and the panel of an FM-1 running FM-FAM live on your computer, over USB, and lets you play the panel from it. It also saves a project to a file on your computer and puts one back into any of the four slots, or saves and loads everything the FM-1 keeps, and installs a version of FM-FAM from GitHub or from a file. Open it in Chrome or Edge.
 
 > [!WARNING]
@@ -448,3 +453,29 @@ into the project):
 
 Claude starts with the inventory and shows it before changing anything. To have the skill in every project instead,
 fetch it to `~/.claude/skills/felucca-to-fm1-base`. It reads as plain instructions too, without Claude.
+
+---
+
+## This fork (acid-lead / USB-stick-MIDI): what is added
+
+Upstream FM-FAM (and the fm1-base it builds on) is by Charles Vestal; everything below is this fork's own work.
+
+- **Acid lead voice** (`fam/dsp.c`, `fam/dsp.h`): a held, monophonic lead (`dsp_lead_on`/`dsp_lead_off`), fixed patch
+  `LEAD_P`, sub-octave square, long glide, accent filter boost. It plays MIDI notes from the panel's MIDI-in or from a
+  stick file, with slide/legato and accent. The kick/drum synth character is unchanged.
+- **Standard MIDI File reader** (`fam/midi_file.c/h`): storage-agnostic parser, format 0/1, running status, tempo
+  changes, note on/off, channel 9 (GM percussion) to the kick.
+- **USB-stick MIDI file player** (`fam/app.c`, ENV page 2 `SP_MIDI2`): K4 toggles USB host mode; the page's white keys
+  navigate the stick's folders/files and play or stop a file. It uses the USB MSC host (`bsp/chip/usb_stick.c` + FatFs)
+  and the parser above; `fam/fm1.toml` sets `usb_host = true`, `msc = true`.
+- **Host simulation virtual stick** (`host/plat_host.c`) with `stick insert/remove/mkdir/add/clear/nofs` script commands
+  and new `expect stick_state/stick_port/stick_count/stick_more/stick_page/stick_sel/stick_playing/stick_events/
+  stick_notes/stick_kicks` keys.
+- **Web-emulator `stick` part** (`web/emu/parts/stick.js`, `stick_worklet.js`, `fam/web.c` `fam_stick_*` exports,
+  `fm1.toml` `emu = ["stick"]`): shows the stick and the file player on the browser page.
+
+To build the firmware (device or host) you still need the JieLi toolchain and AC79 SDK; to build the web emulator you
+also need Emscripten (`python3 tools/build.py fam --web`).
+
+**Play it in the browser (this fork's emulator, with the stick part):** https://marcocasanova00.github.io/fm-fam-melody/
+served from the `gh-pages` branch (rebuilds on push with Emscripten; the `stick` part is enabled via `emu = ["stick"]`).
