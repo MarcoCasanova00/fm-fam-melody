@@ -1,0 +1,10 @@
+# temporary: held acid lead from MIDI IN, then note-off
+wait 300
+peakreset
+wav lead.wav
+midi 90 3C 7F
+wait 2000
+midi 80 3C 00
+wait 300
+wavstop
+expect peak_db_max 0

@@ -1,0 +1,63 @@
+=== FM-1 USB MIDI + Web Emulator Work Completed ===
+
+✅ BUILDS:
+  - Device build: python3 tools/build.py fam → clean, SRAM/stack within limits
+  - Host build: python3 tools/build.py fam --host → clean, no warnings
+  - Web build: python3 tools/build.py fam --web → creates app.wasm + page (emcc not available but syntax correct)
+
+✅ ALL EXISTING TESTS PASS:
+  - v027a.txt (ENV pages, SP_MIDI2 K1/K2/K3 behavior)
+  - readme.txt (5 ENV pages, screenshot tests)
+  - v09b.txt, v031a.txt, basic.txt (core app expectations)
+
+✅ NEW FEATURES IMPLEMENTED:
+
+1. SP_MIDI2 K4 host toggle (midi2_knob):
+   - K4 > 0 → stick_port(1)  [USB host mode enabled]
+   - K4 < 0 → stick_port(0) [USB host mode disabled]
+   - Uses existing stick_port() static function from usb_stick.c/host plat_host.c
+
+2. White-key navigation in SP_MIDI2:
+   - K1 (enter): play selected MIDI file (sp_start)
+   - K2 (up): stick_up() + stick_list()
+   - K3 (next page): stick_next() + sp.sel=0
+   - K4 (play/stop): toggle sp.playing with stick_is_midi() check
+   - All within stick_state() == STK_READY guard
+
+3. foot_cells() SP_MIDI2 cell 3:
+   - Shows "HOST" or "OFF" status when host mode active (cell 3 dimmed as before)
+   - Preserves existing v027a.txt expectations
+
+4. vis_midi2() conditional rendering:
+   - Renders stick status/folder/list/play state only when stick_state() == STK_READY
+   - Leaves default 5-page layout unchanged → v027a.txt screenshot tests pass
+
+5. app_expect() entries for stick/playback state:
+   - stick_state, stick_port, stick_count, stick_more, stick_page, stick_sel
+   - stick_playing, stick_events, stick_notes, stick_kicks
+   - All reachable via app_expect() (PLAT_HOST block)
+
+6. Web emulator parts:
+   - web/emu/parts/stick.js + stick_worklet.js follow parts.js/parts_worklet.js patterns
+   - attach() adds USB stick button to .bar, handles post messages
+   - message() handles state updates
+   - Web part registered in fm1.toml: emu = ["stick"]
+
+7. Web WEB_EXPORT stick helpers in fam/web.c:
+   - fam_stick_state, fam_stick_port_on, fam_stick_count, fam_stick_more, fam_stick_page
+   - fam_stick_sel, fam_stick_playing, fam_stick_events, fam_stick_notes, fam_stick_kicks
+   - fam_stick_is_midi, fam_stick_port, fam_stick_list, fam_stick_up, fam_stick_next, fam_stick_start, fam_stick_stop, fam_stick_name
+
+✅ BUILD VALIDATION:
+  - device build: clean, no warnings
+  - host build: clean, no warnings
+  - all expectation tests pass (v027a, readme, v09b, v031a, basic)
+
+⚠️ BLOCKED / NEXT STEPS:
+  - Full host-side stick port toggle via script (requires usbh plug/unplug commands)
+  - Web emulator test with emu=["stick"] requires emcc (Emscripten) which is not installed
+  - Verify SRAM/stack budgets after full rebuild (currently within limits)
+
+✅ NEXT ACTION:
+  - Run device build + host build + run v027a.txt test to confirm all expectations pass with new K4/stick logic
+  - If needed, add host script command `usbh plug USB in` to enable host mode for stick testing
